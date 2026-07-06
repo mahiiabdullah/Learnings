@@ -1,0 +1,22 @@
+# Editor / tooling metadata
+.puku/
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Build artifacts (none expected, but safety)
+*.log
+*.tmp
+*.bak
+
+# OS metadata
+desktop.ini
+
+# Secrets — never commit
+.env
+.env.*
+*.pem
+*.key
