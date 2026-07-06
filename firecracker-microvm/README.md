@@ -39,20 +39,20 @@ This README is written for senior engineers and systems researchers who want to 
 %%{init: {"theme": "neutral", "themeVariables": {"fontSize": "14px"}}}%%
 flowchart LR
     subgraph FaaS["Public Cloud"]
-        A[🌐 Lambda Request]
+        A[Lambda Request]
     end
 
     subgraph Edge["Edge / On-Prem"]
-        B[⚡ Fly.io / Northflank]
+        B[Fly.io / Northflank]
     end
 
     subgraph K8s["Kubernetes"]
-        C[☸️ Kata Containers]
+        C[Kata Containers]
     end
 
-    A -->|HTTP| FC1{{🔥 Firecracker}}
-    B -->|gRPC| FC2{{🔥 Firecracker}}
-    C -->|CRI| FC3{{🔥 Firecracker}}
+    A -->|HTTP| FC1{{Firecracker}}
+    B -->|gRPC| FC2{{Firecracker}}
+    C -->|CRI| FC3{{Firecracker}}
 ```
 
 > **🎯 Audience** — Senior backend engineers, infrastructure engineers, OS / virtualization researchers, and technical interviewers seeking deep systems knowledge.
@@ -111,12 +111,12 @@ Lambda's billing is per-millisecond. Every millisecond shaved off cold start is 
 ```mermaid
 %%{init: {"theme": "neutral", "flowchart": {"curve": "basis"}}}%%
 flowchart TB
-    subgraph HOST["🖥️ Host Linux Kernel"]
+    subgraph HOST[" Host Linux Kernel"]
         KVM[/dev/kvm – KVM module/]
     end
 
-    subgraph USERSPACE["👤 Host Userspace"]
-        subgraph JAILER["🔒 Jailer"]
+    subgraph USERSPACE[" Host Userspace"]
+        subgraph JAILER[" Jailer"]
             CAP[Capability drop]
             CG[Cgroup v2 limits]
             CH[Chroot jail]
@@ -124,18 +124,18 @@ flowchart TB
             NS[Linux namespaces]
         end
 
-        subgraph FC["🔥 Firecracker Process (per microVM)"]
-            API["🛰️ API thread<br/>(REST over UDS)"]
-            VMM["⚙️ VMM thread<br/>(MMIO dispatch, lifecycle)"]
-            VCPU1["🧠 vCPU 0<br/>(KVM_RUN loop)"]
-            VCPU2["🧠 vCPU 1"]
-            VCPUN["🧠 vCPU N–1"]
-            METRICS["📊 Metrics"]
-            LOGGER["📝 Logger"]
+        subgraph FC["Firecracker Process (per microVM)"]
+            API["API thread<br/>(REST over UDS)"]
+            VMM["VMM thread<br/>(MMIO dispatch, lifecycle)"]
+            VCPU1["vCPU 0<br/>(KVM_RUN loop)"]
+            VCPU2["vCPU 1"]
+            VCPUN["vCPU N-1"]
+            METRICS["Metrics"]
+            LOGGER["Logger"]
         end
     end
 
-    subgraph GUEST["📦 Guest MicroVM"]
+    subgraph GUEST["Guest MicroVM"]
         KERNEL[Linux kernel 4.14+]
         APP[Customer workload]
         VIO[VirtIO drivers]
@@ -183,25 +183,25 @@ flowchart TB
 %%{init: {"theme": "neutral"}}%%
 sequenceDiagram
     autonumber
-    participant Op as 🧑‍💻 Orchestrator
-    participant J as 🔒 Jailer (PID A, root)
-    participant S as 🛡️ Linux Kernel
-    participant F as 🔥 Firecracker (PID B, uid=1234)
+    participant Op as Orchestrator
+    participant J as Jailer (PID A, root)
+    participant S as Linux Kernel
+    participant F as Firecracker (PID B, uid=1234)
 
     Op->>J: jailer --id vm-7 --uid 1234 --gid 5678 --chroot-base /srv/jail --exec firecracker -- --api-sock /srv/jail/vm-7/root/run/fc.sock
     J->>S: clone(CLONE_NEWNS | CLONE_NEWPID | CLONE_NEWNET)
-    J->>S: mkdir chroot; copy kernel + rootfs
-    J->>S: seccomp(SECCOMP_SET_MODE_FILTER, ...) — syscall whitelist
-    J->>S: cgroup v2: cpu.max=2 cpu, memory.max=2GiB
-    J->>S: cap_setuid(1234); cap_setgid(5678) — drop ALL capabilities
+    J->>S: mkdir chroot and copy kernel + rootfs
+    J->>S: seccomp(SECCOMP_SET_MODE_FILTER) - syscall whitelist
+    J->>S: cgroup v2 cpu.max=2 cpu memory.max=2GiB
+    J->>S: cap_setuid(1234) and cap_setgid(5678) - drop ALL capabilities
     J->>S: chroot(chroot_dir)
-    J->>S: close all fds ≥ 2 except API socket
-    J->>F: execve("/firecracker", ...)
-    F-->>J: returns control to jailer (jailer parent now waits)
+    J->>S: close all fds except API socket
+    J->>F: execve(firecracker)
+    F-->>J: returns control to jailer (parent now waits)
     Op->>F: PUT /machine-config (over the socket)
     Op->>F: PUT /boot-source
     Op->>F: PUT /drives/rootfs
-    Op->>F: PUT /actions { "action_type": "InstanceStart" }
+    Op->>F: PUT /actions (InstanceStart)
     F-->>Op: microVM running
 ```
 
@@ -246,19 +246,19 @@ gantt
     title Firecracker Cold Start — ~125 ms Total
     dateFormat  X
     axisFormat  %S
-    section 🛰️  API Setup
+    section   API Setup
     Socket bind                 :a1, 0,   5
     PUT /machine-config         :a2, 5,   10
     PUT /boot-source            :a3, 10,  15
     PUT /drives/rootfs          :a4, 15,  20
     PUT /network-interfaces     :a5, 20,  25
     PUT /actions InstanceStart  :a6, 25,  28
-    section ⚙️  VMM (≤100 ms)
+    section VMM (up to 100 ms)
     KVM_CREATE_VM               :b1, 28,  38
     KVM_SET_USER_MEMORY_REGION  :b2, 38,  45
     Load vmlinux into guest RAM :b3, 45,  65
     Set RIP, launch vCPU 0      :b4, 65,  75
-    section 📦 Guest
+    section Guest
     Kernel decompress/init      :c1, 75,  100
     Mount rootfs /dev/vda       :c2, 100, 115
     systemd / init PID 1        :c3, 115, 125
@@ -270,30 +270,30 @@ gantt
 %%{init: {"theme": "neutral"}}%%
 sequenceDiagram
     autonumber
-    participant Op as 🧑‍💻 Operator
-    participant API as 🛰️ API Thread
-    participant VMM as ⚙️ VMM Thread
-    participant KVM as 🖥️ /dev/kvm
-    participant Guest as 📦 Guest
+    participant Op as Operator
+    participant API as API Thread
+    participant VMM as VMM Thread
+    participant KVM as /dev/kvm
+    participant Guest as Guest
 
-    Op->>API: PUT /machine-config { vcpu_count:2, mem_size_mib:1024 }
-    API->>VMM: validate + store
-    Op->>API: PUT /boot-source { kernel_image_path, boot_args }
+    Op->>API: PUT /machine-config (vcpu_count:2, mem_size_mib:1024)
+    API->>VMM: validate and store
+    Op->>API: PUT /boot-source (kernel_image_path, boot_args)
     API->>VMM: validate kernel exists on disk (fstat, no read)
-    Op->>API: PUT /drives/rootfs { drive_id, path_on_host, is_root_device:true }
-    Op->>API: PUT /network-interfaces/eth0 { host_dev_name:"tap0" }
-    Op->>API: PUT /actions { action_type:"InstanceStart" }
+    Op->>API: PUT /drives/rootfs (drive_id, path_on_host, is_root_device:true)
+    Op->>API: PUT /network-interfaces/eth0 (host_dev_name=tap0)
+    Op->>API: PUT /actions (action_type=InstanceStart)
     API->>VMM: trigger start
     VMM->>KVM: ioctl(KVM_CREATE_VM)
     KVM-->>VMM: vm fd
     VMM->>KVM: ioctl(KVM_SET_USER_MEMORY_REGION) ×N for guest RAM
     VMM->>KVM: ioctl(KVM_CREATE_VCPU) ×N
-    VMM->>KVM: ioctl(KVM_SET_REGS) — set RIP to kernel entry, RDI=boot_args ptr
+    VMM->>KVM: ioctl(KVM_SET_REGS) - set RIP to kernel entry, RDI=boot_args ptr
     VMM->>KVM: ioctl(KVM_RUN) on vCPU 0
     loop Run loop on each vCPU
         KVM-->>VMM: KVM_EXIT_IO (virtio-net kick, virtio-blk request, etc.)
-        VMM->>VMM: emulate MMIO / process virtio
-        VMM->>KVM: ioctl(KVM_RUN) — re-enter guest
+        VMM->>VMM: emulate MMIO and process virtio
+        VMM->>KVM: ioctl(KVM_RUN) - re-enter guest
     end
     Guest-->>VMM: exit reason = KVM_EXIT_HLT (shutdown) or EINTR
     VMM-->>Op: API: returns 204
@@ -351,23 +351,23 @@ Firecracker itself exposes *only* block devices. The COW layer is your choice:
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart LR
-    subgraph G["👤 Guest kernel"]
+    subgraph G["Guest kernel"]
         GD[virtio-net.ko]
         GB[virtio-blk.ko]
         GV[virtio-vsock.ko]
     end
-    subgraph F["🔥 Firecracker process"]
+    subgraph F["Firecracker process"]
         FE[virtio-net emulator in Rust]
         FB[virtio-blk emulator in Rust]
         FV[virtio-vsock emulator in Rust]
         SL[Serial ttyS0 emulator]
-        KB[i8042 emulator (reset only)]
+        KB["i8042 emulator (reset only)"]
     end
-    GD <-->|kick + IRQ| FE
-    GB <-->|kick + IRQ| FB
+    GD <-->|kick and IRQ| FE
+    GB <-->|kick and IRQ| FB
     GV <-->|socket pair| FV
-    G -->|I/O port 0x3f8| SL
-    G -->|PS/2 keyboard write| KB
+    G -->|IO port 0x3f8| SL
+    G -->|PS2 keyboard write| KB
 ```
 
 Firecracker emulates **exactly five devices**. Each one is the smallest possible surface area:
@@ -387,7 +387,7 @@ Firecracker emulates **exactly five devices**. Each one is the smallest possible
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart TB
-    subgraph HOST["🖥️ Host"]
+    subgraph HOST[" Host"]
         NIC[Physical NIC eth0]
         BR["Linux bridge cbr0<br/>(or Cilium / CNI)"]
         TAP1[tap0<br/>vm-1]
@@ -395,7 +395,7 @@ flowchart TB
         TAP3[tap2<br/>vm-3]
         EBPF["eBPF / tc-redirect-tap<br/>(CNI plugin)"]
     end
-    subgraph GUEST["📦 guest eth0"]
+    subgraph GUEST[" guest eth0"]
         ETH[virtio-net]
     end
 
@@ -519,10 +519,10 @@ Standard restore still reads `vm.mem` into guest memory, which takes ~50–100 m
 %%{init: {"theme": "neutral"}}%%
 sequenceDiagram
     autonumber
-    participant API as 🛰️ API
-    participant KVM as 🖥️ KVM
-    participant MM as 💾 Snapshot File
-    participant Guest as 📦 Guest
+    participant API as  API
+    participant KVM as  KVM
+    participant MM as  Snapshot File
+    participant Guest as  Guest
 
     API->>KVM: MAP_PRIVATE the snapshot file into guest RAM range
     API->>KVM: KVM_SET_USER_MEMORY_REGION with lazy_load=true
@@ -555,13 +555,13 @@ Firecracker's threat model begins with a sobering premise: **the guest workload 
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart TB
-    HOST["🔒 Host (most trusted)<br/>Linux + Jailer + seccomp"]
-    FIRE["⚙️ Firecracker process"]
-    VMM["🛰️ VMM thread"]
-    VCPU["🧠 vCPU threads (least trusted)<br/>execute guest code"]
+    HOST["Host (most trusted)<br/>Linux + Jailer + seccomp"]
+    FIRE["Firecracker process"]
+    VMM["VMM thread"]
+    VCPU["vCPU threads (least trusted)<br/>execute guest code"]
     HOST -->|controls| FIRE -->|contains| VMM -->|runs| VCPU
     note["Each boundary is enforced by a Linux security primitive:<br/>process boundaries + seccomp + namespaces + hardware MMU"]
-    HOST -. .-> note
+    HOST -.-> note
 ```
 
 ### 8.2 The Five Security Properties
@@ -579,17 +579,17 @@ MMDS is a *host-controlled*, *guest-only* HTTP endpoint at `169.254.169.254`, mo
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart LR
-    subgraph HOST["🖥️ Host"]
+    subgraph HOST["Host"]
         OPS[Orchestrator writes MMDS via API<br/>PUT /mmds]
         STACK[mmds-stack<br/>in-process JSON tree]
     end
-    subgraph GUEST["📦 Guest"]
+    subgraph GUEST["Guest"]
         APP["curl 169.254.169.254/latest/"]
     end
     OPS --> STACK
     STACK -. NAT-isolated path .-> APP
-    note[MMDS is reachable ONLY from inside the microVM;<br/>it is not on any external network]
-    GUEST -. .-> note
+    note[MMDS is reachable ONLY from inside the microVM<br/>it is not on any external network]
+    GUEST -.-> note
 ```
 
 > **🔒 Critical detail** — MMDS responds only to the **first** hop of the link-local network path inside the guest. External hosts cannot reach it, because Firecracker intercepts traffic to `169.254.169.254` *before* it hits the TAP interface.
@@ -625,9 +625,9 @@ gantt
     title Provisioning rate at scale (single host, 64 vCPUs)
     dateFormat X
     axisFormat %S
-    section 🔥 Firecracker direct (cold)
+    section Firecracker direct (cold)
     100 microVMs spawned     :crit, 0, 70
-    section ⚡ Fast Restore (snapshot)
+    section Fast Restore (snapshot)
     100 microVMs restored    :crit, 0, 15
 ```
 
@@ -696,18 +696,18 @@ quadrantChart
     title Sandbox Strategy Trade-offs
     x-axis "Low boot latency" --> "High boot latency"
     y-axis "Weak isolation" --> "Strong isolation"
-    quadrant-1 "Strong + slow"
-    quadrant-2 "Strong + fast"
-    quadrant-3 "Weak + fast"
-    quadrant-4 "Weak + slow"
-    QEMU+kvm: [0.85, 0.95]
-    Firecracker (cold): [0.30, 0.85]
-    Firecracker (Fast Restore): [0.05, 0.80]
-    Docker/runC: [0.05, 0.20]
+    quadrant-1 "Strong and slow"
+    quadrant-2 "Strong and fast"
+    quadrant-3 "Weak and fast"
+    quadrant-4 "Weak and slow"
+    QEMU kvm: [0.85, 0.95]
+    Firecracker cold: [0.30, 0.85]
+    Firecracker Fast Restore: [0.05, 0.80]
+    Docker runC: [0.05, 0.20]
     gVisor: [0.10, 0.65]
     Cloud Hypervisor: [0.35, 0.85]
-    Kata (firecracker): [0.25, 0.85]
-    WASM (V8 isolate): [0.05, 0.30]
+    Kata firecracker: [0.25, 0.85]
+    WASM V8 isolate: [0.05, 0.30]
 ```
 
 | Strategy | Trust boundary | Hardware cost | Best for |
@@ -741,14 +741,14 @@ flowchart LR
     subgraph LAMBDA["AWS Lambda control plane"]
         REQ[Invocation arrives]
         SCHED[Scheduler]
-        FC1["🔥 microVM #1<br/>(fast-restored, warm)"]
-        FC2["🔥 microVM #2<br/>(fast-restored, warm)"]
-        FC3["🆕 microVM #3<br/>(cold start ~125 ms)"]
+        FC1["microVM #1 (fast-restored, warm)"]
+        FC2["microVM #2 (fast-restored, warm)"]
+        FC3["microVM #3 (cold start ~125 ms)"]
     end
     REQ --> SCHED
     SCHED -->|95% of traffic| FC1
-    SCHED -->|4% | FC2
-    SCHED -->|1% | FC3
+    SCHED -->|4% of traffic| FC2
+    SCHED -->|1% of traffic| FC3
     FC1 --> RES[Return result]
     FC2 --> RES
     FC3 --> RES
@@ -983,7 +983,7 @@ Limited. The Firecracker binary supports pause + snapshot + load, which is **sta
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 mindmap
-  root((🔥 Firecracker))
+  root(( Firecracker))
     What
       VMM written in Rust
       Boots Linux 4.14+ in ~125 ms

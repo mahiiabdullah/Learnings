@@ -381,9 +381,9 @@ sequenceDiagram
     participant PG as Postgres Compute
     participant SK as Safekeepers
     participant PS as Pageserver
-    App->>PG: UPDATE users SET name='x' WHERE id=42
-    PG->>PG: Apply change in shared buffers; WAL record produced
-    PG->>SK: Stream WAL; await quorum ack
+    App->>PG: UPDATE users SET name to x WHERE id=42
+    PG->>PG: Apply change in shared buffers - WAL record produced
+    PG->>SK: Stream WAL and await quorum ack
     SK-->>PG: ack (committed)
     PG-->>App: COMMIT success
     Note over PS: Later...

@@ -238,34 +238,34 @@ Manually editing `/etc/wireguard/wg0.conf` on every machine leads to:
 ```mermaid
 %%{init: {"theme": "neutral"}}%%
 flowchart TB
-    subgraph CONTROL["🛰️ Control Plane"]
-        MGMT[Management Service<br/>REST + gRPC<br/>stores peers, keys, ACLs]
-        SIG[Signal Service<br/>WebSocket<br/>peer-to-peer coordination]
-        IDP[Identity Provider<br/>Google / Okta / GitHub / OIDC]
-        DASH[Dashboard<br/>web UI]
+    subgraph CONTROL["Control Plane"]
+        MGMT["Management Service<br/>REST + gRPC<br/>stores peers, keys, ACLs"]
+        SIG["Signal Service<br/>WebSocket<br/>peer-to-peer coordination"]
+        IDP["Identity Provider<br/>Google / Okta / GitHub / OIDC"]
+        DASH["Dashboard<br/>web UI"]
     end
 
-    subgraph DATA["📡 Data Plane"]
-        STUN[STUN Server<br/>discovers public endpoints]
-        TURN[TURN/Relay Server<br/>fallback for symmetric NAT]
+    subgraph DATA["Data Plane"]
+        STUN["STUN Server<br/>discovers public endpoints"]
+        TURN["TURN/Relay Server<br/>fallback for symmetric NAT"]
     end
 
-    subgraph EDGE["🖥️ Peers / Endpoints"]
-        P1[Peer 1<br/>Linux / Mac / Win]
-        P2[Peer 2<br/>Server]
-        P3[Peer 3<br/>Mobile]
+    subgraph EDGE["Peers / Endpoints"]
+        P1["Peer 1<br/>Linux / Mac / Win"]
+        P2["Peer 2<br/>Server"]
+        P3["Peer 3<br/>Mobile"]
     end
 
-    IDP -- OAuth/OIDC --> MGMT
+    IDP -->|OAuth/OIDC| MGMT
     DASH --> MGMT
-    MGMT <-->|gRPC over HTTPS| P1
-    MGMT <-->|gRPC over HTTPS| P2
-    MGMT <-->|gRPC over HTTPS| P3
-    P1 <-->|WebSocket| SIG
-    P2 <-->|WebSocket| SIG
-    P3 <-->|WebSocket| SIG
-    P1 <->|UDP hole punching<br/>or TURN| P2
-    P2 <->|UDP hole punching| P3
+    MGMT -->|gRPC over HTTPS| P1
+    MGMT -->|gRPC over HTTPS| P2
+    MGMT -->|gRPC over HTTPS| P3
+    P1 -->|WebSocket| SIG
+    P2 -->|WebSocket| SIG
+    P3 -->|WebSocket| SIG
+    P1 -->|UDP hole punching or TURN| P2
+    P2 -->|UDP hole punching| P3
     P1 -->|STUN query| STUN
     P2 -->|STUN query| STUN
     P3 -->|STUN query| STUN
@@ -345,13 +345,13 @@ NetBird provides a built-in **DNS server** so peers can resolve each other by na
 %%{init: {"theme": "neutral"}}%%
 sequenceDiagram
     autonumber
-    participant User as 🧑‍💻 User
-    participant Client as 🖥️ NetBird Client
-    participant IdP as 🔐 Identity Provider
-    participant Mgmt as 🛰️ Management
-    participant Sig as 📡 Signal
-    participant STUN as 🌍 STUN
-    participant Peer as 🖥️ Remote Peer
+    participant User as  User
+    participant Client as  NetBird Client
+    participant IdP as  Identity Provider
+    participant Mgmt as  Management
+    participant Sig as  Signal
+    participant STUN as  STUN
+    participant Peer as  Remote Peer
 
     User->>Client: netbird up
     Client->>IdP: OAuth / OIDC login
@@ -479,9 +479,9 @@ NetBird uses an **ICE-like** approach (similar to WebRTC):
 %%{init: {"theme": "neutral"}}%%
 sequenceDiagram
     autonumber
-    participant Peer as 🖥️ Peer
-    participant NAT as 🔀 NAT Router
-    participant STUN as 🌍 STUN Server
+    participant Peer as  Peer
+    participant NAT as  NAT Router
+    participant STUN as  STUN Server
 
     Peer->>NAT: UDP out to 1.1.1.1:3478
     NAT->>STUN: UDP 203.0.113.5:40000 → 1.1.1.1:3478
